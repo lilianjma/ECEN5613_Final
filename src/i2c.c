@@ -53,7 +53,7 @@ static void I2c_ClockHigh(void)
 #if DEBUG == 1
     if (I2C_SCL == 0u)
     {
-        DEBUG_PRINT("I2c_ClockHigh: SCL remained low after being released.\n");
+        DEBUG_PRINT("I2c_ClockHigh: SCL remained low after being released.\r\n");
     }
 #endif
 }
@@ -105,7 +105,7 @@ static Status_t I2c_SendRawByte(uint8_t byte)
     status = I2c_ReceivedAckBit();
     if (status != SUCCESS)
     {
-        DEBUG_PRINT("I2c_SendRawByte: byte 0x%02X was NACKed.\n", (unsigned int)sentByte);
+        DEBUG_PRINT("I2c_SendRawByte: byte 0x%x was NACKed.\r\n", (unsigned int)sentByte);
     }
     return status;
 }
@@ -225,7 +225,7 @@ static Status_t I2c_ReceiveByte(uint8_t *byte)
 
     if (byte == 0)
     {
-        DEBUG_PRINT("I2c_ReceiveByte received a null output pointer.\n");
+        DEBUG_PRINT("I2c_ReceiveByte received a null output pointer.\r\n");
         return INVALID_ARGUMENT;
     }
 
@@ -270,7 +270,7 @@ static Status_t I2c_SetInternalAddrCounter(uint8_t controlByte, uint8_t wordAddr
     status = I2c_SendRawByte(I2c_ControlValue(controlByte, I2C_WRITE_BIT));
     if (status != SUCCESS)
     {
-        DEBUG_PRINT("I2c_SetInternalAddrCounter: control-byte NACK.\n");
+        DEBUG_PRINT("I2c_SetInternalAddrCounter: control-byte NACK.\r\n");
         I2c_SendStop();
         return status;
     }
@@ -278,7 +278,7 @@ static Status_t I2c_SetInternalAddrCounter(uint8_t controlByte, uint8_t wordAddr
     status = I2c_SendRawByte(wordAddress);
     if (status != SUCCESS)
     {
-        DEBUG_PRINT("I2c_SetInternalAddrCounter: word-address NACK.\n");
+        DEBUG_PRINT("I2c_SetInternalAddrCounter: word-address NACK.\r\n");
         I2c_SendStop();
         return status;
     }
@@ -301,7 +301,7 @@ static Status_t I2c_ReadFromCurrentAddr(uint8_t controlByte)
     status = I2c_SendRawByte(I2c_ControlValue(controlByte, I2C_READ_BIT));
     if (status != SUCCESS)
     {
-        DEBUG_PRINT("I2c_ReadFromCurrentAddr: read-control NACK.\n");
+        DEBUG_PRINT("I2c_ReadFromCurrentAddr: read-control NACK.\r\n");
         I2c_SendStop();
         return status;
     }
@@ -425,7 +425,7 @@ Status_t I2c_GpioReadByte(uint8_t controlByte, uint8_t *data)
  */
 Status_t I2c_WriteByte(uint8_t controlByte, uint8_t wordAddress, uint8_t data)
 {
-    DEBUG_PRINT("I2c_WriteByte: control byte 0x%02X, word address 0x%02X, data 0x%02X\n",
+    DEBUG_PRINT("I2c_WriteByte: control byte 0x%x, word address 0x%x, data 0x%x\r\n",
                 (unsigned int)controlByte, (unsigned int)wordAddress, (unsigned int)data);
     Status_t status;
 
@@ -438,7 +438,7 @@ Status_t I2c_WriteByte(uint8_t controlByte, uint8_t wordAddress, uint8_t data)
     status = I2c_SendRawByte(data);
     if (status != SUCCESS)
     {
-        DEBUG_PRINT("I2c_WriteByte: data-byte NACK.\n");
+        DEBUG_PRINT("I2c_WriteByte: data-byte NACK.\r\n");
         I2c_SendStop();
         return status;
     }
@@ -483,7 +483,7 @@ Status_t I2c_ReadSequentialBytes(uint8_t controlByte, uint8_t wordAddress, uint8
 
     if (data == 0)
     {
-        DEBUG_PRINT("I2c_ReadSequentialBytes received invalid arguments.\n");
+        DEBUG_PRINT("I2c_ReadSequentialBytes received invalid arguments.\r\n");
         return INVALID_ARGUMENT;
     }
 
@@ -505,7 +505,7 @@ Status_t I2c_ReadSequentialBytes(uint8_t controlByte, uint8_t wordAddress, uint8
         status = I2c_ReceiveByte(&data[index]);
         if (status != SUCCESS)
         {
-            DEBUG_PRINT("I2c_ReadSequentialBytes failed while receiving data.\n");
+            DEBUG_PRINT("I2c_ReadSequentialBytes failed while receiving data.\r\n");
             I2c_SendStop();
             return status;
         }
@@ -517,7 +517,7 @@ Status_t I2c_ReadSequentialBytes(uint8_t controlByte, uint8_t wordAddress, uint8
     status = I2c_ReceiveByte(&data[length - 1]);
     if (status != SUCCESS)
     {
-        DEBUG_PRINT("I2c_ReadSequentialBytes failed while receiving the final byte.\n");
+        DEBUG_PRINT("I2c_ReadSequentialBytes failed while receiving the final byte.\r\n");
         I2c_SendStop();
         return status;
     }

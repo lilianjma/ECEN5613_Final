@@ -78,14 +78,14 @@ void SplitFlapDisp_Run(void)
 {
     char command;
 
-    // printf("\x1b[2J\x1b[H");
-    printf("\n--------------------------------------------------------------\n");
-    printf("|                 SPLIT FLAP DISPLAY CONTROL                |\n");
-    printf("--------------------------------------------------------------\n");
+    // printf_tiny("\x1b[2J\x1b[H");
+    printf_tiny("\r\n--------------------------------------------------------------\r\n");
+    printf_tiny("|                 SPLIT FLAP DISPLAY CONTROL                |\r\n");
+    printf_tiny("--------------------------------------------------------------\r\n");
 
     while (1)
     {
-        printf("[W]rite  [H]ome all modules  [Q]uit\n>>> ");
+        printf_tiny("[W]rite  [H]ome all modules  [Q]uit\r\n>>> ");
 
         command = GetCommandChar();
 
@@ -113,7 +113,7 @@ void SplitFlapDisp_Run(void)
                 return;
 
             default:
-                printf("\nInvalid option.\n");
+                printf_tiny("\nInvalid option.\r\n");
                 break;
         }
     }
@@ -176,13 +176,13 @@ static void SplitFlapDisp_DisplayChar(char c, uint8_t row, uint8_t col)
 
     if (moduleIndex >= NUMBER_OF_MODULES)
     {
-        printf("No display module is configured for column %u.\n", (unsigned int)col);
+        printf_tiny("No display module is configured for column %u.\r\n", (unsigned int)col);
         return;
     }
 
     if (SplitFlapDisp_IsCharSupported(c) == 0u)
     {
-        printf("Char not supported.\n");
+        printf_tiny("Char not supported.\r\n");
         return;
     }
 
@@ -250,11 +250,11 @@ static uint8_t SplitFlapDisp_IsMagnetDetected(uint8_t gpioId)
     return (uint8_t)((Gpio_ReadByteCommand(gpioId) & HALL_SENSOR_MAG_NOT_DETECTED) == 0u);
 }
 
-static uint8_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
+static Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
 {
     uint16_t timeout = 0;
 
-    printf("Homing motor...\n");
+    printf_tiny("Homing motor...\r\n");
 
     // If sensor is already active, move until released
     while (SplitFlapDisp_IsMagnetDetected(gpioId) != 0u)
@@ -263,8 +263,8 @@ static uint8_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
 
         if (++timeout >= MOTOR_STEPS_REV)
         {
-            printf("Homing failed: sensor stuck active.\n");
-            return 0u;
+            printf_tiny("Homing failed: sensor stuck active.\r\n");
+            return FAILURE;
         }
     }
 
@@ -277,21 +277,21 @@ static uint8_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
 
         if (++timeout >= MOTOR_STEPS_REV)
         {
-            printf("Homing failed: magnet not found.\n");
-            return 0u;
+            printf_tiny("Homing failed: magnet not found.\r\n");
+            return FAILURE;
         }
     }
 
     ModuleCurrPosition[0] = 0;
 
-    return 1u;
+    return SUCCESS;
 }
 
 static void SplitFlapDisp_HomeAllMotors(void)
 {
     for (uint8_t i = 0; i < NUMBER_OF_MODULES; i++)
     {
-        if (SplitFlapDisp_HomeMotor(i) == 0u)
+        if (SplitFlapDisp_HomeMotor(i) != SUCCESS)
         {
             return;
         }
@@ -299,5 +299,5 @@ static void SplitFlapDisp_HomeAllMotors(void)
         ModuleCurrPosition[i] = 0;
     }
 
-    printf("Done homing all motors!\n");
+    printf_tiny("Done homing all motors!\r\n");
 }

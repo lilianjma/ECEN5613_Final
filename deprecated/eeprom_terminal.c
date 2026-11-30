@@ -44,15 +44,15 @@ void EepromTerminal_Run(void)
 {
     char command;
 
-    // printf("\x1b[2J\x1b[H");
-    printf("\n--------------------------------------------------------------\n");
-    printf("|                   EEPROM & GPIO CONTROL                    |\n");
-    printf("|             Device: 24LC16B | Size: 2 KB                  |\n");
-    printf("--------------------------------------------------------------\n");
+    // printf_tiny("\x1b[2J\x1b[H");
+    printf_tiny("\r\n--------------------------------------------------------------\r\n");
+    printf_tiny("|                   EEPROM & GPIO CONTROL                    |\r\n");
+    printf_tiny("|             Device: 24LC16B | Size: 2 KB                  |\r\n");
+    printf_tiny("--------------------------------------------------------------\r\n");
 
     while (1)
     {
-        printf("[W]rite  [R]ead  [D]ump  [T] reset  [Q]uit\n>>> ");
+        printf_tiny("[W]rite  [R]ead  [D]ump  [T] reset  [Q]uit\r\n>>> ");
 
         command = GetCommandChar();
 
@@ -78,16 +78,16 @@ void EepromTerminal_Run(void)
             case 't':
             case 'T':
                 eereset();
-                printf("\nEEPROM reset sequence sent.\n");
+                printf_tiny("\nEEPROM reset sequence sent.\r\n");
                 break;
             case 'q':
             case 'Q':
             case 'e':
             case 'E':
-                printf("\nReturning to the main menu.\n");
+                printf_tiny("\nReturning to the main menu.\r\n");
                 return;
             default:
-                printf("\nInvalid option. Choose W, R, D, T, or Q.\n");
+                printf_tiny("\nInvalid option. Choose W, R, D, T, or Q.\r\n");
                 break;
         }
     }
@@ -118,7 +118,7 @@ static int HexDigitValue(int character)
         return character - 'a' + HEX_DECIMAL_DIGITS;
     }
 
-    printf("Invalid hex digit: %c\n", character);
+    printf_tiny("Invalid hex digit: %c\r\n", character);
     return -1;
 }
 
@@ -141,7 +141,7 @@ static Status_t ReadHexValue(char *buffer, uint16_t *value)
 
     if (value == 0)
     {
-        DEBUG_PRINT("ReadHexValue received a null output pointer.\n");
+        DEBUG_PRINT("ReadHexValue received a null output pointer.\r\n");
         return INVALID_ARGUMENT;
     }
 
@@ -164,7 +164,7 @@ static Status_t ReadHexValue(char *buffer, uint16_t *value)
 
     if (invalid != 0 || digitCount == 0)
     {
-        DEBUG_PRINT("ReadHexValue rejected malformed or empty input.\n");
+        DEBUG_PRINT("ReadHexValue rejected malformed or empty input.\r\n");
         return INVALID_ARGUMENT;
     }
 
@@ -184,7 +184,7 @@ static Status_t GetUserInputAddress(uint16_t* address)
 
     if ((ReadHexValue(characterBuffer, address) != SUCCESS) || (EepromAddressOutOfRange(*address) != SUCCESS))
     {
-        printf("Invalid EEPROM address.\n");
+        printf_tiny("Invalid EEPROM address.\r\n");
         return FAILURE;
     }
     return SUCCESS;
@@ -212,7 +212,7 @@ static uint8_t ControlByteForAddress(uint16_t address)
  */
 static void PrintI2cError(Status_t status)
 {
-    printf("EEPROM operation failed (status %u).\n", (unsigned int)status);
+    printf_tiny("EEPROM operation failed (status %u).\r\n", (unsigned int)status);
 }
 
 /**
@@ -225,7 +225,7 @@ static Status_t EepromAddressOutOfRange(uint16_t address)
 {
     if (address >= EEPROM_SIZE_BYTES)
     {
-        DEBUG_PRINT("EepromAddressOutOfRange: address 0x%03X is out of range.\n", (unsigned int)address);
+        DEBUG_PRINT("EepromAddressOutOfRange: address 0x%x is out of range.\r\n", (unsigned int)address);
         return INVALID_ARGUMENT;
     }
     return SUCCESS;
@@ -241,7 +241,7 @@ static Status_t HexDigitValueOutOfRange(uint16_t value)
 {
     if (value > 0xFFu)
     {
-        DEBUG_PRINT("HexDigitValueOutOfRange: value 0x%X exceeds one byte.\n", (unsigned int)value);
+        DEBUG_PRINT("HexDigitValueOutOfRange: value 0x%X exceeds one byte.\r\n", (unsigned int)value);
         return INVALID_ARGUMENT;
     }
 
@@ -258,13 +258,13 @@ static void Eeprom_WriteByteCommand(void)
     uint16_t value;
     Status_t status;
 
-    printf("\n>>> Address (hex 000-7FF): ");
+    printf_tiny("\r\n>>> Address (hex 000-7FF): ");
     if (GetUserInputAddress(&address) != SUCCESS)
     {
         return;
     }
 
-    printf(">>> Data (hex 00-FF): ");
+    printf_tiny(">>> Data (hex 00-FF): ");
     characterBuffer = GetLine();
     if ((ReadHexValue(characterBuffer, &value) != SUCCESS) || (HexDigitValueOutOfRange(value) != SUCCESS))
     {
@@ -279,7 +279,7 @@ static void Eeprom_WriteByteCommand(void)
         return;
     }
 
-    printf("Wrote %03X: %02X\n", address, value);
+    printf_tiny("Wrote %x: %x\r\n", (unsigned int)address, (unsigned int)value);
 }
 
 /**
@@ -292,7 +292,7 @@ static void Eeprom_ReadByteCommand(void)
     uint8_t value;
     Status_t status;
 
-    printf("\nAddress (hex 000-7FF):\n>>> ");
+    printf_tiny("\nAddress (hex 000-7FF):\r\n>>> ");
 
     if (GetUserInputAddress(&address) != SUCCESS)
     {
@@ -303,12 +303,12 @@ static void Eeprom_ReadByteCommand(void)
 
     if (status != SUCCESS)
     {
-        printf("EEPROM read failed (status %u).\n",
+        printf_tiny("EEPROM read failed (status %u).\r\n",
                (unsigned int)status);
         return;
     }
 
-    printf("Read %03X: %02X\n", address, value);
+    printf_tiny("Read %x: %x\r\n", (unsigned int)address, (unsigned int)value);
 }
 
 /**
@@ -327,14 +327,14 @@ static void Eeprom_HexDumpCommand(void)
     // uint16_t index;
     Status_t status;
 
-    printf("\n>>> Start address (hex 000-7FF): ");
+    printf_tiny("\r\n>>> Start address (hex 000-7FF): ");
 
     if (GetUserInputAddress(&startAddress) != SUCCESS)
     {
         return;
     }
 
-    printf(">>> End address (hex 000-7FF): ");
+    printf_tiny(">>> End address (hex 000-7FF): ");
 
     if (GetUserInputAddress(&endAddress) != SUCCESS)
     {
@@ -343,7 +343,7 @@ static void Eeprom_HexDumpCommand(void)
 
     if (startAddress > endAddress)
     {
-        printf("Start address must not exceed end address.\n");
+        printf_tiny("Start address must not exceed end address.\r\n");
         return;
     }
 
@@ -354,24 +354,24 @@ static void Eeprom_HexDumpCommand(void)
 
     if (status != SUCCESS)
     {
-        DEBUG_PRINT("Eeprom_HexDumpCommand: I2c_ReadSequentialBytes failed with status %u.\n", (unsigned int)status);
+        DEBUG_PRINT("Eeprom_HexDumpCommand: I2c_ReadSequentialBytes failed with status %u.\r\n", (unsigned int)status);
         return;
     }
 
-    printf("ADDRESS  DATA\n");
+    printf_tiny("ADDRESS  DATA\r\n");
     for (uint16_t i = 0; i < (endAddress - startAddress + 1); i++)
     {
         if (i % EEPROM_DUMP_BYTES_PER_LINE == 0)
         {
             if (i != 0)
             {
-                printf("\n");
+                printf_tiny("\r\n");
             }
-            printf("%03X:    ", (startAddress + i));
+            printf_tiny("%x:    ", (unsigned int)(startAddress + i));
         }
 
-        printf("%02X ", data[i]);
+        printf_tiny("%x ", (unsigned int)data[i]);
     }
 
-    printf("\n");
+    printf_tiny("\r\n");
 }

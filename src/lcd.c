@@ -81,24 +81,24 @@ void LcdTerminal_Run(void)
     uint16_t row;
     uint16_t column;
 
-    // printf("\x1b[2J\x1b[H");
-    printf("\n-------------------------------------------------------------\n");
-    printf("|                     LCD CONTROL                           |\n");
-    printf("-------------------------------------------------------------\n");
+    // printf_tiny("\x1b[2J\x1b[H");
+    printf_tiny("\r\n-------------------------------------------------------------\r\n");
+    printf_tiny("|                     LCD CONTROL                           |\r\n");
+    printf_tiny("-------------------------------------------------------------\r\n");
 
     while (1)
     {
-        printf("\n  MENU\n");
-        printf("  [W] Write text to the LCD\n");
-        printf("  [S] Set the cursor (row 0-3, column 0-15)\n");
-        printf("  [C] Clear the display\n");
-        printf("  [H] Return the cursor home\n");
-        printf("  [D] Dump LCD DDRAM and CGRAM\n");
-        printf("  [M] Create and display a custom character\n");
-        printf("  [V] Display a custom character\n");
-        printf("  [B] Display the two-character bitmap logo\n");
-        printf("  [Q] Return to the main menu\n");
-        printf(">>> ");
+        printf_tiny("\r\n  MENU\r\n");
+        printf_tiny("  [W] Write text to the LCD\r\n");
+        printf_tiny("  [S] Set the cursor (row 0-3, column 0-15)\r\n");
+        printf_tiny("  [C] Clear the display\r\n");
+        printf_tiny("  [H] Return the cursor home\r\n");
+        printf_tiny("  [D] Dump LCD DDRAM and CGRAM\r\n");
+        printf_tiny("  [M] Create and display a custom character\r\n");
+        printf_tiny("  [V] Display a custom character\r\n");
+        printf_tiny("  [B] Display the two-character bitmap logo\r\n");
+        printf_tiny("  [Q] Return to the main menu\r\n");
+        printf_tiny(">>> ");
 
         command = GetCommandChar();
 
@@ -111,38 +111,38 @@ void LcdTerminal_Run(void)
         {
             case 'w':
             case 'W':
-                printf("\n>>> ");
+                printf_tiny("\r\n>>> ");
                 Lcd_PutString(GetLine());
-                printf("\n  Text sent to the LCD.\n");
+                printf_tiny("\r\n  Text sent to the LCD.\r\n");
                 break;
 
             case 's':
             case 'S':
-                printf("\n>>> Row (0-3): ");
+                printf_tiny("\r\n>>> Row (0-3): ");
                 row = ParseDecimalValue();
-                printf(">>> Column (0-15): ");
+                printf_tiny(">>> Column (0-15): ");
                 column = ParseDecimalValue();
                 if (row > 3 || column > 15)
                 {
-                    printf("\n  Invalid position. No cursor change made.\n");
+                    printf_tiny("\r\n  Invalid position. No cursor change made.\r\n");
                 }
                 else
                 {
                     Lcd_GotoXY((uint8_t)row, (uint8_t)column);
-                    printf("\n  Cursor moved to row %u, column %u.\n", (unsigned int)row, (unsigned int)column);
+                    printf_tiny("\r\n  Cursor moved to row %u, column %u.\r\n", (unsigned int)row, (unsigned int)column);
                 }
                 break;
 
             case 'c':
             case 'C':
                 Lcd_Clear();
-                printf("\n\n  LCD display cleared.\n");
+                printf_tiny("\r\n\r\n  LCD display cleared.\r\n");
                 break;
 
             case 'h':
             case 'H':
                 Lcd_ReturnHome();
-                printf("\n\n  Cursor returned home.\n");
+                printf_tiny("\r\n\r\n  Cursor returned home.\r\n");
                 break;
 
             case 'd':
@@ -169,10 +169,10 @@ void LcdTerminal_Run(void)
             case 'Q':
             case 'e':
             case 'E':
-                printf("\n\n  Returning to the main menu.\n");
+                printf_tiny("\r\n\r\n  Returning to the main menu.\r\n");
                 return;
             default:
-                printf("\n\n  Unknown option. Choose W, P, C, H, D, M, V, L, B, or Q.\n");
+                printf_tiny("\r\n\r\n  Unknown option. Choose W, P, C, H, D, M, V, L, B, or Q.\r\n");
                 break;
         }
 
@@ -239,13 +239,13 @@ static void Lcd_DumpDdramRange(uint8_t startAddress)
         address = (uint8_t)(startAddress + offset);
         Lcd_ReadMemory(LCD_DDRAM_ADDRESS_CMD, address, data, LCD_DDRAM_ROW_BYTES);
 
-        printf("%02X:", (unsigned int)address);
+        printf_tiny("%x:", (unsigned int)address);
 
         for (byteIndex = 0; byteIndex < LCD_DDRAM_ROW_BYTES; byteIndex++)
         {
-            printf(" %02X", (unsigned int)data[byteIndex]);
+            printf_tiny(" %x", (unsigned int)data[byteIndex]);
         }
-        printf("\n");
+        printf_tiny("\r\n");
     }
 }
 
@@ -260,7 +260,7 @@ static void Lcd_DumpCgram(void)
     uint8_t address;
     uint8_t data[LCD_CUSTOM_CHAR_ROWS];
 
-    printf("\nCGRAM (64 bytes; 8 custom 5x8 characters):\n");
+    printf_tiny("\nCGRAM (64 bytes; 8 custom 5x8 characters):\r\n");
 
     for (address = 0; address < LCD_CGRAM_SIZE; address += LCD_CUSTOM_CHAR_ROWS)
     {
@@ -268,14 +268,14 @@ static void Lcd_DumpCgram(void)
 
         characterCode = (uint8_t)(address / LCD_CUSTOM_CHAR_ROWS);
     
-        printf("Character %u, address %02X:", (unsigned int)characterCode, (unsigned int)address);
+        printf_tiny("Character %u, address %x:", (unsigned int)characterCode, (unsigned int)address);
 
         for (row = 0; row < LCD_CUSTOM_CHAR_ROWS; row++)
         {
-            printf(" %02X", (unsigned int)data[row]);
+            printf_tiny(" %x", (unsigned int)data[row]);
         }
 
-        printf("\n");
+        printf_tiny("\r\n");
     }
 }
 
@@ -290,7 +290,7 @@ void Lcd_DumpRam(void)
 
     Lcd_GetCursorPosition(&savedRow, &savedColumn);
 
-    printf("\nDDRAM (80 bytes; addresses 00-27 and 40-67):\n");
+    printf_tiny("\nDDRAM (80 bytes; addresses 00-27 and 40-67):\r\n");
     Lcd_DumpDdramRange(0x00);
     Lcd_DumpDdramRange(0x40);
     Lcd_DumpCgram();
@@ -315,7 +315,7 @@ void Lcd_CreateChar(unsigned char ccode, unsigned char row_vals[])
 
     if (ccode >= LCD_CUSTOM_CHAR_COUNT || row_vals == 0)
     {
-        DEBUG_PRINT("Lcd_CreateChar: character code or row data is invalid.\n");
+        DEBUG_PRINT("Lcd_CreateChar: character code or row data is invalid.\r\n");
         return;
     }
 
@@ -351,7 +351,7 @@ static uint8_t Lcd_ReadPatternRow(uint8_t rowIndex)
 
     while (1)
     {
-        printf("Row %u, enter 5 bits (left to right, 1=on): ",
+        printf_tiny("Row %u, enter 5 bits (left to right, 1=on): ",
                (unsigned int)(rowIndex + 1));
         input = GetLine();
         value = 0;
@@ -370,7 +370,7 @@ static uint8_t Lcd_ReadPatternRow(uint8_t rowIndex)
             return value;
         }
 
-        printf("Invalid row. Enter exactly five 0 or 1 characters.\n");
+        printf_tiny("Invalid row. Enter exactly five 0 or 1 characters.\r\n");
     }
 }
 
@@ -386,26 +386,26 @@ static void Lcd_PrintCharacterPreview(uint8_t ccode, const unsigned char rowValu
     uint8_t row;
     uint8_t column;
 
-    printf("\nCharacter %u preview:\n", (unsigned int)ccode);
-    printf("+-----+\n");
+    printf_tiny("\nCharacter %u preview:\r\n", (unsigned int)ccode);
+    printf_tiny("+-----+\r\n");
     for (row = 0; row < LCD_CUSTOM_CHAR_ROWS; row++)
     {
-        printf("|");
+        printf_tiny("|");
         for (column = 0; column < 5; column++)
         {
             if (row < rowsEntered &&
                 (rowValues[row] & (uint8_t)(1 << (4 - column))) != 0)
             {
-                printf("#");
+                printf_tiny("#");
             }
             else
             {
-                printf(".");
+                printf_tiny(".");
             }
         }
-        printf("|\n");
+        printf_tiny("|\r\n");
     }
-    printf("+-----+\n");
+    printf_tiny("+-----+\r\n");
 }
 
 /**
@@ -418,13 +418,13 @@ static void Lcd_CreateCustomCharacter(void)
     uint16_t ccode;
     uint8_t row;
 
-    printf("\nCustom character code (0-7): ");
+    printf_tiny("\nCustom character code (0-7): ");
 
     ccode = ParseDecimalValue();
 
     if (ccode >= LCD_CUSTOM_CHAR_COUNT)
     {
-        printf("Invalid character code. No character was created.\n");
+        printf_tiny("Invalid character code. No character was created.\r\n");
         return;
     }
 
@@ -450,13 +450,13 @@ static void Lcd_DisplayCustomCharacter(void)
 {
     uint16_t ccode;
 
-    printf("\nCustom character code to display (0-7): ");
+    printf_tiny("\nCustom character code to display (0-7): ");
 
     ccode = ParseDecimalValue();
 
     if (ccode >= LCD_CUSTOM_CHAR_COUNT)
     {
-        printf("Invalid character code. Choose a value from 0 to 7.\n");
+        printf_tiny("Invalid character code. Choose a value from 0 to 7.\r\n");
         return;
     }
 
@@ -484,7 +484,7 @@ static void Lcd_DisplayDog(void)
         Lcd_PutCharacter(1);
     }
 
-    printf("Two-character bitmap logo displayed at row 0, columns 7-8.\n");
+    printf_tiny("Two-character bitmap logo displayed at row 0, columns 7-8.\r\n");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -579,7 +579,7 @@ void Lcd_GotoXY(uint8_t row, uint8_t column)
 
     if (row >= LCD_ROW_COUNT || column >= LCD_COLUMN_COUNT)
     {
-        DEBUG_PRINT("Lcd_GotoXY: row %u or column %u is outside the 16x4 LCD.\n",
+        DEBUG_PRINT("Lcd_GotoXY: row %u or column %u is outside the 16x4 LCD.\r\n",
                     (unsigned int)row, (unsigned int)column);
         return;
     }

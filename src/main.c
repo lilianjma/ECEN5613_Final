@@ -26,26 +26,26 @@ void main(void)
 
     // Initialize peripherals
     SerialInit();
-    DEBUG_PRINT("Serial port initialized.\n");
+    DEBUG_PRINT("Serial port initialized.\r\n");
 
     I2c_Init();
-    DEBUG_PRINT("I2C initialized.\n");
+    DEBUG_PRINT("I2C initialized.\r\n");
 
     Lcd_Init();
-    DEBUG_PRINT("LCD initialized.\n");
+    DEBUG_PRINT("LCD initialized.\r\n");
 
     Init_Int0();
-    DEBUG_PRINT("Gpio interrupt initialized.\n");
+    DEBUG_PRINT("Gpio interrupt initialized.\r\n");
 
     SplitFlapDisp_Init();
 
     while (1)
     {
-        printf("\n----------------------------------------------------------\n");
-        printf("|             ECEN 5613 LAB 4 - SERIAL TERMINAL          |\n");
-        printf("----------------------------------------------------------\n");
+        printf_tiny("\r\n----------------------------------------------------------\r\n");
+        printf_tiny("|             ECEN 5613 LAB 4 - SERIAL TERMINAL          |\r\n");
+        printf_tiny("----------------------------------------------------------\r\n");
 
-        printf("\n[1] LCD  [2] Split Flap Display  [D] Debug\n>>> ");
+        printf_tiny("\r\n[1] LCD  [2] Split Flap Display  [D] Debug\r\n>>> ");
 
         command = GetCommandChar();
 
@@ -66,15 +66,15 @@ void main(void)
             case 'D':
                 if (ToggleDebugPrint() != 0u)
                 {
-                    printf("\nDebug print enabled.\n");
+                    printf_tiny("\nDebug print enabled.\r\n");
                 }
                 else
                 {
-                    printf("\nDebug print disabled.\n");
+                    printf_tiny("\nDebug print disabled.\r\n");
                 }
                 break;
             default:
-                printf("\nInvalid selection.\n");
+                printf_tiny("\nInvalid selection.\r\n");
                 break;
         }
     }

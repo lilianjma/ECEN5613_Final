@@ -230,13 +230,13 @@ void Clock_Menu(void)
     uint8_t currentSeconds;
     uint8_t currentTenths;
 
-    printf("\n----------------------------------------------------------\n");
-    printf("|                    ELAPSED CLOCK                      |\n");
-    printf("----------------------------------------------------------\n");
+    printf_tiny("\r\n----------------------------------------------------------\r\n");
+    printf_tiny("|                    ELAPSED CLOCK                      |\r\n");
+    printf_tiny("----------------------------------------------------------\r\n");
 
     while (1)
     {
-        printf("[S] Start  [P] Stop  [R] Reset  [T] Time  [Q] Quit\n>>> ");
+        printf_tiny("[S] Start  [P] Stop  [R] Reset  [T] Time  [Q] Quit\r\n>>> ");
         command = GetCommandChar();
 
         if (command == '\0')
@@ -249,32 +249,32 @@ void Clock_Menu(void)
             case 's':
             case 'S':
                 Clock_Start();
-                printf("Clock started.\n");
+                printf_tiny("Clock started.\r\n");
                 break;
             case 'p':
             case 'P':
                 Clock_Stop();
-                printf("Clock stopped.\n");
+                printf_tiny("Clock stopped.\r\n");
                 break;
             case 'r':
             case 'R':
                 Clock_Reset();
-                printf("Clock reset.\n");
+                printf_tiny("Clock reset.\r\n");
                 break;
             case 't':
             case 'T':
                 Clock_GetTime(&currentMinutes, &currentSeconds, &currentTenths);
-                printf("Elapsed time: %02u:%02u.%u\n",
+                printf_tiny("Elapsed time: %02u:%02u.%u\r\n",
                        (unsigned int)currentMinutes,
                        (unsigned int)currentSeconds,
                        (unsigned int)currentTenths);
                 break;
             case 'q':
             case 'Q':
-                printf("Returning to the main menu.\n");
+                printf_tiny("Returning to the main menu.\r\n");
                 return;
             default:
-                printf("Invalid option. Choose S, P, R, T, or Q.\n");
+                printf_tiny("Invalid option. Choose S, P, R, T, or Q.\r\n");
                 break;
         }
     }

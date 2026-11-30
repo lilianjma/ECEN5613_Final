@@ -83,7 +83,7 @@ char GetCommandChar(void)
 
     if (commandLine[1] != '\0')
     {
-        printf("\nEnter a single command character.\n");
+        printf_tiny("\r\nEnter a single command character.\r\n");
         return '\0';
     }
 

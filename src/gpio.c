@@ -41,7 +41,7 @@ uint8_t Gpio_GetGpioControlByte(uint8_t gpioId, uint8_t readOrWriteBit)
 {
     if (gpioId > 7 || readOrWriteBit > I2C_READ_BIT)
     {
-        printf("ERROR: Invalid GPIO ID or read/write bit\n");
+        printf_tiny("ERROR: Invalid GPIO ID or read/write bit\r\n");
         return 0;
     }
 
@@ -67,7 +67,7 @@ void Init_Int0(void)
  */
 void Int0_ISR(void) __interrupt(0)
 {
-    printf("Hi! Data has changed in the GPIO\n");
+    printf_tiny("Hi! Data has changed in the GPIO\r\n");
 }
 
 /**
@@ -87,7 +87,7 @@ void Gpio_WriteByteCommand(uint8_t byte, uint8_t gpioId)
 
     if (status != SUCCESS)
     {
-        printf("ERROR: GPIO expander write failed\n");
+        printf_tiny("ERROR: GPIO expander write failed\r\n");
     }
 }
 
@@ -109,7 +109,7 @@ uint8_t Gpio_ReadByteCommand(uint8_t gpioId)
 
     if (status != SUCCESS)
     {
-        printf("ERROR: GPIO expander read failed\n");
+        printf_tiny("ERROR: GPIO expander read failed\r\n");
         return 0xFF;
     }
 

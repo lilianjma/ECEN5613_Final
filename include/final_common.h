@@ -26,7 +26,7 @@ extern volatile uint8_t debugPrintToggle;
 
 // Debugging macro: if DEBUG=1, then print statement will be in binaries
 #if DEBUG
-#define DEBUG_PRINT(...)    do { if (debugPrintToggle != 0u) { printf("%s:%u     ", __FILE__, (unsigned int)__LINE__); printf(__VA_ARGS__); } } while (0)
+#define DEBUG_PRINT(...)    do { if (debugPrintToggle != 0u) { printf_tiny("%s:%u     ", __FILE__, (unsigned int)__LINE__); printf_tiny(__VA_ARGS__); } } while (0)
 #else
 #define DEBUG_PRINT(...)    ((void)0)
 #endif
