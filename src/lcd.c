@@ -29,7 +29,6 @@ static uint8_t lcdCursorColumn = 0;
 #define LCD_PIXEL_MASK        (0x1F)
 
 #define TIMER0_TICKS_PER_100US              (93)   // Timer0 ticks for at least 100 us at 11.0592 MHz in 12T mode. */
-#define TIMER0_TICKS_PER_MS                 (922)  // Timer0 ticks for approximately 1 ms at 11.0592 MHz in 12T mode. */
 #define TIMER0_TICKS_PER_4_1MS              (3779) // Timer0 ticks for at least 4.1 ms at 11.0592 MHz in 12T mode. */
 #define LCD_COMMAND_EXECUTION_DELAY_MS      (2)    // Delay between LCD commands when busy-flag polling is not used. */
 #define LCD_INIT_POWER_ON_DELAY_MS          (15)   // Required wait after VCC rises to 4.5 V before initialization. */
@@ -63,7 +62,6 @@ static uint8_t lcdCursorColumn = 0;
  * @brief Delays for the specified number of milliseconds using Timer0.
  * @param milliseconds Number of milliseconds to delay.
  */
-static void DelayMs(uint16_t milliseconds);
 static void Lcd_ReadMemory(uint8_t addressCommand, uint8_t address, uint8_t *data, uint8_t count);
 static void Lcd_DumpDdramRange(uint8_t startAddress);
 static void Lcd_DumpCgram(void);

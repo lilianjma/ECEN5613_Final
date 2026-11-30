@@ -1,5 +1,5 @@
 /*******************************************************************************
-File Name: final_conmmon.c
+File Name: final_common.c
 Description: Defines shared buffer state and helpers for buffer metadata,
              address lookup, and decimal input parsing.
 Author: Lilian Ma
@@ -10,20 +10,19 @@ Debugger: Not used
 HEX conversion: packihx
 *******************************************************************************/
 
-#include "final_conmmon.h"
-#include "clock.h"
+#include "final_common.h"
 #include "serial.h"
 
 #if DEBUGPORT_ENABLE
 volatile uint8_t __xdata __at (0xFFFF) DebugPort;
 #endif
 
+#define TIMER0_TICKS_PER_MS                 (922)  // Timer0 ticks for approximately 1 ms at 11.0592 MHz in 12T mode. */
+
 uint8_t __xdata *heap;
 uint8_t __xdata *buffers[MAX_BUFFER_COUNT];
 BufferData_t bufferData[USER_BUFFER_COUNT];
 volatile uint8_t debugPrintToggle = 0u;
-
-void SplitFlapDisp_Run(void);
 
 /**
  * DelayMs

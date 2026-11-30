@@ -115,7 +115,7 @@ char * GetLine(void)
     return buffer;
 }
 
-char CharToUppercase(char c)
+char CharToUpperCase(char c)
 {
     if (c >= 'a' && c <= 'z')
     {

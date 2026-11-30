@@ -22,7 +22,7 @@ HEX conversion: packihx
 *******************************************************************************/
 
 #include <mcs51/8051.h>
-#include "final_conmmon.h"
+#include "final_common.h"
 #include "i2c.h"
 
 #define I2C_SDA P1_2

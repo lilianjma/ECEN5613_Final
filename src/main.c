@@ -9,12 +9,12 @@ Debugger: Not used
 HEX conversion: packihx
 *******************************************************************************/
 
-#include "final_conmmon.h"
-#include "clock.h"
+#include "final_common.h"
 #include "i2c.h"
 #include "lcd.h"
 #include "serial.h"
 #include "gpio.h"
+#include "split_flap_display.h"
 
 /**
  * main
@@ -37,13 +37,15 @@ void main(void)
     Init_Int0();
     DEBUG_PRINT("Gpio interrupt initialized.\n");
 
+    SplitFlapDisp_Init();
+
     while (1)
     {
         printf("\n----------------------------------------------------------\n");
         printf("|             ECEN 5613 LAB 4 - SERIAL TERMINAL          |\n");
         printf("----------------------------------------------------------\n");
 
-        printf("\n[1] EEPROM  [2] LCD  [3] Split Flap Display  [D] Debug\n>>> ");
+        printf("\n[1] LCD  [2] Split Flap Display  [D] Debug\n>>> ");
 
         command = GetCommandChar();
 
@@ -55,12 +57,9 @@ void main(void)
         switch (command)
         {
             case '1':
-                EepromTerminal_Run();
-                break;
-            case '2':
                 LcdTerminal_Run();
                 break;
-            case '3':
+            case '2':
                 SplitFlapDisp_Run();
                 break;
             case 'd':

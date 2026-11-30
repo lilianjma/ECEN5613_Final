@@ -15,11 +15,21 @@ BUILD_DIR   = build
 # Device Setup
 # Get-PnpDevice -PresentOnly -Class Ports |  Select-Object Status, FriendlyName, InstanceId
 FLASH_PORT      ?= COM5
-MAC             ?= 0
 FLASH_DEVICE    ?= AT89C51RC2
 FLASH_BAUD      ?= 9600
 PUTTY           ?= C:/Program Files/PuTTY/putty.exe
 PAULMON_HEX     ?= ./resources/combined.hex
+
+# Detect the host unless a platform is explicitly selected.
+ifeq ($(origin MAC),undefined)
+ifeq ($(OS),Windows_NT)
+MAC := 0
+else ifeq ($(shell uname -s),Darwin)
+MAC := 1
+else
+MAC := 0
+endif
+endif
 
 # Code Configuration
 DEBUG               ?= 1
@@ -36,7 +46,7 @@ SOURCES = $(wildcard $(SRC_DIR)/*.c)
 OBJECTS  = $(SOURCES:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.rel)
 
 # ---------------------------------------------------------------------------
-# SDCC Set Up: Can configure for Windows or Mac. If using Mac, set MAC=1 in the command line.
+# SDCC Set Up: Host platform is detected automatically; MAC=1 can override it.
 # ---------------------------------------------------------------------------
 
 ifeq ($(MAC),1)

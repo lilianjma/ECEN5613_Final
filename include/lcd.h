@@ -14,7 +14,7 @@ HEX conversion: packihx
 
 #include <stdint.h>
 #include "i2c.h"
-#include "final_conmmon.h"
+#include "final_common.h"
 
 
 // When RS and R/W are 0
