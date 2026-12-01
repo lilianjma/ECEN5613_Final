@@ -22,7 +22,7 @@ HEX conversion: packihx
 
 #define GPIO_EXPANDER_ADDRESS_MIN   (0x70u)
 #define GPIO_EXPANDER_ADDRESS_MAX   (0x77u)
-#define GPIO_INT_n                  (P1_7)
+#define GPIO_INT_n                  (INT0)
 
 #define I2C_CONTROL_BYTE_ICADDR_MASK    (0xF0u)
 

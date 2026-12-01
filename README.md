@@ -16,3 +16,10 @@ COM Port:
 1 1 1 1 1   1 1 1 0 0
 0 0 1 1 1   1 1 1 0 0
 0 0 1 0 1   0 0 1 0 0
+
+# Lilian todo
+somethings that might cause error: 
+1. the number of steps gets offset because there are 4096 motor steps per revolution and one character averages 85 1/3 steps, thus if only moving forward once every character, itll be offset.
+
+    mickey mouse solution: home it before every character call. 
+    less micky mouse solution: 

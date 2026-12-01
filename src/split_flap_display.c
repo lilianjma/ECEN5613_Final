@@ -25,12 +25,14 @@ EEPROM: 24LC16B
 
 #define HALL_PIN                     (4u)
 #define HALL_SENSOR_MAG_NOT_DETECTED (1u << HALL_PIN)
-#define MOTOR_SEQUENCE_LEN           (4u)
+#define MOTOR_SEQUENCE_LEN           (8u)
 #define MOTOR_DELAY_MS               (2u)
-#define MOTOR_STEPS_REV              (2048u)
+#define MOTOR_STEPS_REV              (2048u * 2u)
 
 uint8_t ModuleCurrPosition[NUMBER_OF_MODULES];
+
 uint16_t CharToPositionMap[NUM_ASCII];
+
 char CharacterSet[48] = {
     'A','B','C','D','E','F','G','H','I','J',
     'K','L','M','N','O','P','Q','R','S','T',
@@ -42,24 +44,24 @@ char CharacterSet[48] = {
 // Stepper Motor pins: P0-3
 // Hall Sensor pin: P4
 
-// uint8_t steps[] = {
-//   0x8,  // 1000
-//   0xC,  // 1100
-//   0x4,  // 0100
-//   0x6,  // 0110
-//   0x2,  // 0010
-//   0x3,  // 0011
-//   0x1,  // 0001
-//   0x9   // 1001
-// };
-
-// Hexadecimal step sequence
 uint8_t steps[] = {
   0x8,  // 1000
   0xC,  // 1100
   0x4,  // 0100
-  0x6   // 0110
+  0x6,  // 0110
+  0x2,  // 0010
+  0x3,  // 0011
+  0x1,  // 0001
+  0x9   // 1001
 };
+
+// Hexadecimal step sequence
+// uint8_t steps[] = {
+//   0x8,  // 1000
+//   0xC,  // 1100
+//   0x4,  // 0100
+//   0x6   // 0110
+// };
 
 char* characterBuffer = NULL;
 
@@ -125,7 +127,7 @@ void SplitFlapDisp_Run(void)
 
 static void SplitFlapDisp_Rotate(uint8_t gpioId, uint8_t numPositions)
 {
-    uint32_t totalSteps = (uint32_t)numPositions * MOTOR_STEPS_REV / NUM_SUPPORTED_CHAR;
+    uint32_t totalSteps = (uint32_t)(numPositions * MOTOR_STEPS_REV / NUM_SUPPORTED_CHAR);
 
     for (uint16_t s = 0; s < totalSteps; s++)
     {
@@ -226,6 +228,8 @@ void SplitFlapDisp_Init(void)
 
         CharToPositionMap[mapIndex] = i;
     }
+
+    SplitFlapDisp_HomeMotor();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -236,7 +240,7 @@ static void SplitFlapDisp_StepMotor(uint8_t gpioId)
 {
     static uint8_t stepIndex = 0;
 
-    uint8_t pattern = steps[stepIndex];
+    uint8_t pattern = steps[stepIndex] & HALL_SENSOR_MAG_NOT_DETECTED;
 
     Gpio_WriteByteCommand(pattern, gpioId);
 
