@@ -45,6 +45,18 @@ char CharacterSet[48] = {
 // Stepper Motor pins: P0-3
 // Hall Sensor pin: P4
 
+// uint8_t steps[] = {
+//   0x8,  // 1000
+//   0xC,  // 1100
+//   0x4,  // 0100
+//   0x6,  // 0110
+//   0x2,  // 0010
+//   0x3,  // 0011
+//   0x1,  // 0001
+//   0x9   // 1001
+// };
+
+// Hexadecimal step sequence
 uint8_t steps[] = {
   0x8,  // 1000
   0xC,  // 1100
@@ -56,20 +68,12 @@ uint8_t steps[] = {
   0x9   // 1001
 };
 
-// Hexadecimal step sequence
-// uint8_t steps[] = {
-//   0x8,  // 1000
-//   0xC,  // 1100
-//   0x4,  // 0100
-//   0x6   // 0110
-// };
-
 char* characterBuffer = NULL;
 
 static void SplitFlapDisp_WriteString(void);
 static Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId);
 static void SplitFlapDisp_HomeAllMotors(void);
-static void SplitFlapDisp_Rotate(uint8_t gpioId, uint8_t numPositions);
+static void SplitFlapDisp_Rotate(uint8_t gpioId, uint16_t numPositions);
 static uint16_t SplitFlapDisp_CalculateNumSteps(char c);
 static uint8_t SplitFlapDisp_IsCharSupported(char c);
 static void SplitFlapDisp_DisplayChar(char c, uint8_t row, uint8_t col);
@@ -128,8 +132,10 @@ void SplitFlapDisp_Run(void)
 //                           SET CHAR FUNCTIONS                               //
 ////////////////////////////////////////////////////////////////////////////////
 
-static void SplitFlapDisp_Rotate(uint8_t gpioId, uint8_t numSteps)
+static void SplitFlapDisp_Rotate(uint8_t gpioId, uint16_t numSteps)
 {
+    DEBUG_PRINT("SplitFlapDisp_Rotate: gpioId %u, numSteps %u\r\n", (unsigned int)gpioId, (unsigned int)numSteps);
+
     uint16_t stepIndex = ModuleCurrStepPosition[gpioId] + 1;
 
     for (uint32_t s = stepIndex; s < numSteps + stepIndex; s++)
@@ -160,13 +166,14 @@ static uint8_t SplitFlapDisp_IsCharSupported(char c)
 {
     if (CharToPositionMap[(uint8_t)c] == CHAR_NOT_SUPPORTED)
     {
-        return 0u;
+        return 0;
     }
     return 1u;
 }
 
 static void SplitFlapDisp_DisplayChar(char c, uint8_t row, uint8_t col)
 {
+    DEBUG_PRINT("SplitFlapDisp_DisplayChar: char %c, row %u, col %u\r\n", c, (unsigned int)row, (unsigned int)col);
     uint8_t gpioId = row + col;
     uint8_t moduleIndex = col;
 
@@ -179,18 +186,18 @@ static void SplitFlapDisp_DisplayChar(char c, uint8_t row, uint8_t col)
     if (SplitFlapDisp_IsCharSupported(c) == 0)
     {
         printf_tiny("Char not supported.\r\n");
-        return;
+        // return;
     }
 
     // Liliantodo: comment this out before testing for incremenntal integration.
-    Status_t status = SplitFlapDisp_HomeMotor(gpioId);
-    if (status != SUCCESS)
-    {
-        printf_tiny("Failed to home motor for module %u.\r\n", (unsigned int)moduleIndex);
-        return;
-    }
+    // Status_t status = SplitFlapDisp_HomeMotor(gpioId);
+    // if (status != SUCCESS)
+    // {
+    //     printf_tiny("Failed to home motor for module %u.\r\n", (unsigned int)moduleIndex);
+    //     return;
+    // }
 
-    uint8_t numSteps = SplitFlapDisp_CalculateNumSteps(c);
+    uint16_t numSteps = SplitFlapDisp_CalculateNumSteps(c);
 
     SplitFlapDisp_Rotate(gpioId, numSteps);
 }
@@ -200,6 +207,8 @@ static void SplitFlapDisp_DisplayChar(char c, uint8_t row, uint8_t col)
  */
 static void SplitFlapDisp_WriteString(void)
 {
+    DEBUG_PRINT("SplitFlapDisp_WriteString\r\n");
+
     uint8_t stringLength = 1;
     uint8_t row = 0;
 
@@ -223,19 +232,21 @@ void SplitFlapDisp_Init(void)
         CharToPositionMap[i] = CHAR_NOT_SUPPORTED;
     }
 
+    printf_tiny("SplitFlapDisp_Init: initialized CharToPositionMap\r\n");
     // init the existing char, each char correlates to a position number [0,NUM_SUPPORTED_CHAR)
     for (uint16_t i = 0; i < NUM_SUPPORTED_CHAR; i++)
     {
-        uint16_t mapIndex = CharacterSet[i];
+        printf_tiny("CharacterSet[%u] = %c\r\n", (unsigned int)i, CharacterSet[i]);
+        uint8_t mapIndex = (uint8_t)CharacterSet[i];
 
         CharToPositionMap[mapIndex] = i;
     }
 
     // Liliantodo: comment this out before testing for incremenntal integration.
-    for (uint8_t i = 0; i < NUMBER_OF_MODULES; i++)
-    {
-        SplitFlapDisp_HomeMotor(i);
-    }
+    // for (uint8_t i = 0; i < NUMBER_OF_MODULES; i++)
+    // {
+    //     SplitFlapDisp_HomeMotor(i);
+    // }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -257,7 +268,7 @@ static bool SplitFlapDisp_IsMagnetDetected(uint8_t gpioId)
 
 static Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
 {
-    uint16_t timeout = 0;
+    // uint16_t timeout = 0;
 
     printf_tiny("Homing motor...\r\n");
 
@@ -266,25 +277,25 @@ static Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
     {
         SplitFlapDisp_Rotate(gpioId, 1);
 
-        if (++timeout >= MOTOR_STEPS_REV)
-        {
-            printf_tiny("Homing failed: sensor stuck active.\r\n");
-            return FAILURE;
-        }
+        // if (++timeout >= MOTOR_STEPS_REV)
+        // {
+        //     printf_tiny("Homing failed: sensor stuck active.\r\n");
+        //     return FAILURE;
+        // }
     }
 
-    timeout = 0;
+    // timeout = 0;
 
     // Rotate until magnet is detected
     while (SplitFlapDisp_IsMagnetDetected(gpioId) == false)
     {
         SplitFlapDisp_Rotate(gpioId, 1);
 
-        if (++timeout >= MOTOR_STEPS_REV)
-        {
-            printf_tiny("Homing failed: magnet not found.\r\n");
-            return FAILURE;
-        }
+        // if (++timeout >= MOTOR_STEPS_REV)
+        // {
+        //     printf_tiny("Homing failed: magnet not found.\r\n");
+        //     return FAILURE;
+        // }
     }
 
     ModuleCurrStepPosition[0] = 0;

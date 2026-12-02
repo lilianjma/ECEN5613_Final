@@ -30,6 +30,91 @@ typedef enum
     GPIO_7
 } GpioId_t;
 
+static const uint8_t gpioSteps[] = {
+    0x8,
+    0xC,
+    0x4,
+    0x6,
+    0x2,
+    0x3,
+    0x1,
+    0x9
+};
+
+#define GPIO_STEP_SEQUENCE_LEN (sizeof(gpioSteps) / sizeof(gpioSteps[0]))
+#define GPIO_TEST_STEP_COUNT   (4096u)
+
+/**
+ * GpioTerminal_Run
+ * @brief Runs the serial terminal controls for the GPIO expander.
+ */
+void GpioTerminal_Run(void)
+{
+    char command;
+
+    // printf_tiny("\x1b[2J\x1b[H");
+    printf_tiny("\r\n--------------------------------------------------------------\r\n");
+    printf_tiny("|                        GPIO CONTROL                       |\r\n");
+    printf_tiny("|                     Device: PCF8574AN                     |\r\n");
+    printf_tiny("--------------------------------------------------------------\r\n");
+
+    while (1)
+    {
+        printf_tiny("[W]rite  [R]ead  [S]tep test  [Q]uit\r\n>>> ");
+
+        command = GetCommandChar();
+
+        if (command == '\0')
+        {
+            continue;
+        }
+
+        switch (command)
+        {
+        case 'w':
+        case 'W':
+        {
+            printf_tiny("Input a byte to write to the gpio in decimal: \r\n");
+            printf_tiny(">>> ");
+
+            uint16_t byteToWrite = ParseDecimalValue();
+
+            Gpio_WriteByteCommand((uint8_t)byteToWrite, GPIO_0);
+
+            break;
+        }
+        case 'r':
+        case 'R':
+        {
+            uint8_t byte = Gpio_ReadByteCommand(GPIO_0);
+
+            printf_tiny("Byte read from GPIO expander: %u\r\n", (unsigned int)byte);
+
+            break;
+        }
+        case 's':
+        case 'S':
+        {
+            Gpio_StepSequence(GPIO_0);
+            break;
+        }
+        case 'q':
+        case 'Q':
+        case 'e':
+        case 'E':
+        {
+            printf_tiny("\r\nReturning to the main menu.\r\n");
+            return;
+        }
+        default:
+        {
+            printf_tiny("\r\nInvalid option.\r\n");
+            break;
+        }
+        }
+    }
+}
+
 /**
  * Gpio_GetGpioControlByte
  * @brief Builds an I2C control byte for a GPIO expander operation.
@@ -85,10 +170,28 @@ void Gpio_WriteByteCommand(uint8_t byte, uint8_t gpioId)
 
     status = I2c_GpioWriteByte(controlByte, byte);
 
+    DEBUG_PRINT("Gpio_WriteByteCommand: gpioId %u, byte 0x%x, status %u\r\n", (unsigned int)gpioId, (unsigned int)byte, (unsigned int)status);
+
     if (status != SUCCESS)
     {
         printf_tiny("ERROR: GPIO expander write failed\r\n");
     }
+}
+
+/**
+ * Gpio_StepSequence
+ * @brief Cycles the stepper output pattern for 4096 GPIO writes.
+ * @param gpioId GPIO expander identifier.
+ */
+void Gpio_StepSequence(uint8_t gpioId)
+{
+    printf_tiny("Stepping GPIO expander output...\r\n");
+    for (uint16_t step = 0; step < GPIO_TEST_STEP_COUNT; step++)
+    {
+        Gpio_WriteByteCommand(gpioSteps[step % GPIO_STEP_SEQUENCE_LEN], gpioId);
+        DelayMs(2u);
+    }
+    printf_tiny("GPIO expander step sequence complete.\r\n");
 }
 
 /**

@@ -62,6 +62,9 @@ void main(void)
             case '2':
                 SplitFlapDisp_Run();
                 break;
+            case '3':
+                GpioTerminal_Run();
+                break;
             case 'd':
             case 'D':
                 if (ToggleDebugPrint() != 0u)

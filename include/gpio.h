@@ -21,5 +21,8 @@ void    Int0_ISR(void) __interrupt(0);
 
 void Gpio_WriteByteCommand(uint8_t byte, uint8_t gpioId);
 uint8_t Gpio_ReadByteCommand(uint8_t gpioId);
+void Gpio_StepSequence(uint8_t gpioId);
+
+void GpioTerminal_Run(void);
 
 #endif
