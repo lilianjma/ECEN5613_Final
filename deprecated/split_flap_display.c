@@ -45,17 +45,6 @@ char CharacterSet[48] = {
 // Stepper Motor pins: P0-3
 // Hall Sensor pin: P4
 
-// uint8_t steps[] = {
-//   0x8,  // 1000
-//   0xC,  // 1100
-//   0x4,  // 0100
-//   0x6,  // 0110
-//   0x2,  // 0010
-//   0x3,  // 0011
-//   0x1,  // 0001
-//   0x9   // 1001
-// };
-
 // Hexadecimal step sequence
 uint8_t steps[] = {
   0x8,  // 1000

@@ -30,7 +30,7 @@ typedef enum
     GPIO_7
 } GpioId_t;
 
-static const uint8_t gpioSteps[] = {
+static const uint8_t motorSteps[] = {
     0x8,
     0xC,
     0x4,
@@ -41,8 +41,10 @@ static const uint8_t gpioSteps[] = {
     0x9
 };
 
-#define GPIO_STEP_SEQUENCE_LEN (sizeof(gpioSteps) / sizeof(gpioSteps[0]))
+#define GPIO_STEP_SEQUENCE_LEN (sizeof(motorSteps) / sizeof(motorSteps[0]))
 #define GPIO_TEST_STEP_COUNT   (4096u)
+#define GPIO_MOTOR_STEPS_REV   (4096u)
+#define GPIO_HALL_SENSOR_MASK  (0x10u)
 
 /**
  * GpioTerminal_Run
@@ -95,7 +97,20 @@ void GpioTerminal_Run(void)
         case 's':
         case 'S':
         {
-            Gpio_StepSequence(GPIO_0);
+            SplitFlapDisp_StepSequence(GPIO_0);
+            break;
+        }
+        case 'a':
+        case 'A':
+        {
+            StepSequenceP1();
+            break;
+        }
+        case 'h':
+        case 'H':
+        {
+            printf_tiny("Homing GPIO expander output...\r\n");
+            SplitFlapDisp_HomeMotor(GPIO_0);
             break;
         }
         case 'q':
@@ -131,6 +146,11 @@ uint8_t Gpio_GetGpioControlByte(uint8_t gpioId, uint8_t readOrWriteBit)
     }
 
     return (uint8_t)(GPIO_EXPANDER_ADDRESS_MIN | (gpioId << 1) | readOrWriteBit);
+}
+
+void Gpio_Init(void)
+{
+    Gpio_WriteByteCommand((0xF0 | GPIO_HALL_SENSOR_MASK), GPIO_0);
 }
 
 /**
@@ -179,22 +199,6 @@ void Gpio_WriteByteCommand(uint8_t byte, uint8_t gpioId)
 }
 
 /**
- * Gpio_StepSequence
- * @brief Cycles the stepper output pattern for 4096 GPIO writes.
- * @param gpioId GPIO expander identifier.
- */
-void Gpio_StepSequence(uint8_t gpioId)
-{
-    printf_tiny("Stepping GPIO expander output...\r\n");
-    for (uint16_t step = 0; step < GPIO_TEST_STEP_COUNT; step++)
-    {
-        Gpio_WriteByteCommand(gpioSteps[step % GPIO_STEP_SEQUENCE_LEN], gpioId);
-        DelayMs(2u);
-    }
-    printf_tiny("GPIO expander step sequence complete.\r\n");
-}
-
-/**
  * Gpio_ReadByteCommand
  * @brief Reads one byte from the GPIO expander.
  * @param gpioId GPIO expander identifier.
@@ -217,4 +221,82 @@ uint8_t Gpio_ReadByteCommand(uint8_t gpioId)
     }
 
     return data;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//                           STEP MOTOR VIA I2C                                  //
+////////////////////////////////////////////////////////////////////////////////
+
+/**
+ * SplitFlapDisp_StepSequence
+ * @brief Cycles the stepper output pattern for 4096 GPIO writes.
+ * @param gpioId GPIO expander identifier.
+ */
+void SplitFlapDisp_StepSequence(uint8_t gpioId)
+{
+    printf_tiny("Stepping GPIO expander output...\r\n");
+    for (uint16_t step = 0; step < 2000; step++)
+    {
+        Gpio_WriteByteCommand(motorSteps[step % GPIO_STEP_SEQUENCE_LEN] | GPIO_HALL_SENSOR_MASK, gpioId);
+        DelayMs(2u);
+    }
+    printf_tiny("GPIO expander step sequence complete.\r\n");
+}
+
+Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
+{
+    uint16_t stepsTaken = 0u;
+
+    printf_tiny("Homing motor...\r\n");
+
+    // while ((Gpio_ReadByteCommand(gpioId) & GPIO_HALL_SENSOR_MASK) == 0u)
+    // {
+    //     if (stepsTaken >= GPIO_MOTOR_STEPS_REV)
+    //     {
+    //         printf_tiny("Homing failed: sensor did not release within one revolution.\r\n");
+    //         return FAILURE;
+    //     }
+
+    //     SplitFlapDisp_Rotate(gpioId, 1);
+    //     stepsTaken++;
+    // }
+
+    Gpio_WriteByteCommand((0xF0 | GPIO_HALL_SENSOR_MASK), gpioId);
+
+    stepsTaken = 0;
+
+    while ((Gpio_ReadByteCommand(gpioId) & GPIO_HALL_SENSOR_MASK) != 0)
+    {
+        if (stepsTaken >= GPIO_MOTOR_STEPS_REV)
+        {
+            printf_tiny("Homing failed: magnet not found within one revolution.\r\n");
+            return FAILURE;
+        }
+
+        Gpio_WriteByteCommand(motorSteps[stepsTaken % GPIO_STEP_SEQUENCE_LEN] | GPIO_HALL_SENSOR_MASK, gpioId);
+        stepsTaken++;
+    }
+
+    printf_tiny("Homing complete. Steps taken: %u\r\n", (unsigned int)stepsTaken);
+
+    return SUCCESS;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+//                          STEP MOTOR VIA P1.4-7                             //
+////////////////////////////////////////////////////////////////////////////////
+
+/**
+ * StepSequenceP1
+ * @brief Cycles the stepper output pattern on 8051 pins P1.4-P1.7.
+ */
+void StepSequenceP1(void)
+{
+    printf_tiny("Stepping 8051 P1.4-P1.7 output...\r\n");
+    for (uint16_t step = 0; step < 1000; step++)
+    {
+        P1 = (uint8_t)((P1 & 0x0Fu) | (uint8_t)(motorSteps[step % GPIO_STEP_SEQUENCE_LEN] << 4));
+        DelayMs(2u);
+    }
+    printf_tiny("8051 P1.4-P1.7 step sequence complete.\r\n");
 }

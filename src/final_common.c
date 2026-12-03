@@ -22,7 +22,7 @@ volatile uint8_t __xdata __at (0xFFFF) DebugPort;
 uint8_t __xdata *heap;
 uint8_t __xdata *buffers[MAX_BUFFER_COUNT];
 BufferData_t bufferData[USER_BUFFER_COUNT];
-volatile uint8_t debugPrintToggle = 0u;
+volatile uint8_t debugPrintToggle = 1;
 
 /**
  * DelayMs
