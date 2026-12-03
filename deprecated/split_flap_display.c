@@ -63,7 +63,7 @@ static void SplitFlapDisp_WriteString(void);
 static Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId);
 static void SplitFlapDisp_HomeAllMotors(void);
 static void SplitFlapDisp_Rotate(uint8_t gpioId, uint16_t numPositions);
-static uint16_t SplitFlapDisp_CalculateNumSteps(char c);
+static uint16_t SplitFlapDisp_CalculateNumStepsFromHome(char c);
 static uint8_t SplitFlapDisp_IsCharSupported(char c);
 static void SplitFlapDisp_DisplayChar(char c, uint8_t row, uint8_t col);
 static bool SplitFlapDisp_IsMagnetDetected(uint8_t gpioId);
@@ -142,7 +142,7 @@ static void SplitFlapDisp_Rotate(uint8_t gpioId, uint16_t numSteps)
 /**
  * @return numberSteps to rotate
  */
-static uint16_t SplitFlapDisp_CalculateNumSteps(char c)
+static uint16_t SplitFlapDisp_CalculateNumStepsFromHome(char c)
 {
     uint32_t charPosition = CharToPositionMap[c];
 
@@ -186,7 +186,7 @@ static void SplitFlapDisp_DisplayChar(char c, uint8_t row, uint8_t col)
     //     return;
     // }
 
-    uint16_t numSteps = SplitFlapDisp_CalculateNumSteps(c);
+    uint16_t numSteps = SplitFlapDisp_CalculateNumStepsFromHome(c);
 
     SplitFlapDisp_Rotate(gpioId, numSteps);
 }

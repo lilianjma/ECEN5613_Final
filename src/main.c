@@ -40,7 +40,7 @@ void main(void)
     Init_Int0();
     DEBUG_PRINT("Gpio interrupt initialized.\r\n");
 
-    // SplitFlapDisp_Init();
+    SplitFlapDisp_Init();
 
     while (1)
     {

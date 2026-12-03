@@ -13,6 +13,7 @@ GPIO Expander: pcf8574an
 
 #include <stdint.h>
 #include <stdio.h>
+#include <stdbool.h>
 #include "gpio.h"
 #include "final_common.h"
 #include "i2c.h"
@@ -45,6 +46,11 @@ static const uint8_t motorSteps[] = {
 #define GPIO_TEST_STEP_COUNT   (4096u)
 #define GPIO_MOTOR_STEPS_REV   (4096u)
 #define GPIO_HALL_SENSOR_MASK  (0x10u)
+
+static uint8_t currentMotorStep[8];
+static void StepSequenceP1(void);
+static void SplitFlapDisp_Rotate(uint8_t gpioId, uint16_t numSteps);
+static void SplitFlapDisp_WriteString(void);
 
 /**
  * GpioTerminal_Run
@@ -97,13 +103,7 @@ void GpioTerminal_Run(void)
         case 's':
         case 'S':
         {
-            SplitFlapDisp_StepSequence(GPIO_0);
-            break;
-        }
-        case 'a':
-        case 'A':
-        {
-            StepSequenceP1();
+            SplitFlapDisp_TestStepSequence(GPIO_0);
             break;
         }
         case 'h':
@@ -113,6 +113,15 @@ void GpioTerminal_Run(void)
             SplitFlapDisp_HomeMotor(GPIO_0);
             break;
         }
+        case 'n':
+        case 'N':
+        {
+            printf_tiny("Enter string to write to splitFlap display:\r\n");
+            printf_tiny(">>> ");
+            SplitFlapDisp_WriteString();
+            break;
+        }
+
         case 'q':
         case 'Q':
         case 'e':
@@ -226,13 +235,55 @@ uint8_t Gpio_ReadByteCommand(uint8_t gpioId)
 ////////////////////////////////////////////////////////////////////////////////
 //                           STEP MOTOR VIA I2C                                  //
 ////////////////////////////////////////////////////////////////////////////////
+#define CHAR_NOT_SUPPORTED MAX_UINT16
+#define NUM_SUPPORTED_CHAR 48
+
+uint16_t CharToPositionMap[256];
+
+char CharacterSet[NUM_SUPPORTED_CHAR] = {
+    'A','B','C','D','E','F','G','H','I','J',
+    'K','L','M','N','O','P','Q','R','S','T',
+    'U','V','W','X','Y','Z','0','1','2','3',
+    '4','5','6','7','8','9', '\'',':','/','?',
+    '!','.','-','$','@','#','%',' '
+};
+
+
+void SplitFlapDisp_Init(void)
+{
+    for (uint16_t i = 0; i < 256u; i++)
+    {
+        CharToPositionMap[i] = CHAR_NOT_SUPPORTED;
+    }
+
+    // Initialize the character to position mapping
+    for (uint8_t i = 0; i < 48; i++)
+    {
+        uint8_t charIndex = (uint8_t)CharacterSet[i];
+
+        CharToPositionMap[charIndex] = (uint16_t) (((uint32_t)GPIO_MOTOR_STEPS_REV * i) / NUM_SUPPORTED_CHAR);
+
+        printf_tiny("CharToPositionMap[%c] = %u\r\n", CharacterSet[i], (unsigned int)CharToPositionMap[charIndex]);
+    }
+}
 
 /**
- * SplitFlapDisp_StepSequence
+ * SplitFlapDisp_StepOnce
+ * @brief One step in the stepper motor sequence.
+ * @param gpioId GPIO expander identifier.
+ * @param stepsTaken Number of steps taken.
+ */
+void SplitFlapDisp_StepOnce(uint8_t gpioId, uint16_t stepsTaken)
+{
+    Gpio_WriteByteCommand(motorSteps[stepsTaken % GPIO_STEP_SEQUENCE_LEN] | GPIO_HALL_SENSOR_MASK, gpioId);
+}
+
+/**
+ * SplitFlapDisp_TestStepSequence
  * @brief Cycles the stepper output pattern for 4096 GPIO writes.
  * @param gpioId GPIO expander identifier.
  */
-void SplitFlapDisp_StepSequence(uint8_t gpioId)
+void SplitFlapDisp_TestStepSequence(uint8_t gpioId)
 {
     printf_tiny("Stepping GPIO expander output...\r\n");
     for (uint16_t step = 0; step < 2000; step++)
@@ -249,17 +300,19 @@ Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
 
     printf_tiny("Homing motor...\r\n");
 
-    // while ((Gpio_ReadByteCommand(gpioId) & GPIO_HALL_SENSOR_MASK) == 0u)
-    // {
-    //     if (stepsTaken >= GPIO_MOTOR_STEPS_REV)
-    //     {
-    //         printf_tiny("Homing failed: sensor did not release within one revolution.\r\n");
-    //         return FAILURE;
-    //     }
+    // If sensor is already active, move until released
+    while ((Gpio_ReadByteCommand(gpioId) & GPIO_HALL_SENSOR_MASK) == 0u)
+    {
+        if (stepsTaken >= GPIO_MOTOR_STEPS_REV/2)
+        {
+            printf_tiny("Homing failed: sensor did not release within half a revolution.\r\n");
+            return FAILURE;
+        }
 
-    //     SplitFlapDisp_Rotate(gpioId, 1);
-    //     stepsTaken++;
-    // }
+        SplitFlapDisp_StepOnce(gpioId, stepsTaken);
+
+        stepsTaken++;
+    }
 
     Gpio_WriteByteCommand((0xF0 | GPIO_HALL_SENSOR_MASK), gpioId);
 
@@ -267,13 +320,14 @@ Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
 
     while ((Gpio_ReadByteCommand(gpioId) & GPIO_HALL_SENSOR_MASK) != 0)
     {
-        if (stepsTaken >= GPIO_MOTOR_STEPS_REV)
+        if (stepsTaken >= GPIO_MOTOR_STEPS_REV + GPIO_MOTOR_STEPS_REV/4)
         {
             printf_tiny("Homing failed: magnet not found within one revolution.\r\n");
             return FAILURE;
         }
 
-        Gpio_WriteByteCommand(motorSteps[stepsTaken % GPIO_STEP_SEQUENCE_LEN] | GPIO_HALL_SENSOR_MASK, gpioId);
+        SplitFlapDisp_StepOnce(gpioId, stepsTaken);
+
         stepsTaken++;
     }
 
@@ -282,21 +336,65 @@ Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
     return SUCCESS;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-//                          STEP MOTOR VIA P1.4-7                             //
-////////////////////////////////////////////////////////////////////////////////
-
-/**
- * StepSequenceP1
- * @brief Cycles the stepper output pattern on 8051 pins P1.4-P1.7.
- */
-void StepSequenceP1(void)
+bool SplitFlapDisp_IsCharSupported(char c)
 {
-    printf_tiny("Stepping 8051 P1.4-P1.7 output...\r\n");
-    for (uint16_t step = 0; step < 1000; step++)
+    uint8_t charIndex = (uint8_t)c;
+
+    if (CharToPositionMap[charIndex] == CHAR_NOT_SUPPORTED)
     {
-        P1 = (uint8_t)((P1 & 0x0Fu) | (uint8_t)(motorSteps[step % GPIO_STEP_SEQUENCE_LEN] << 4));
-        DelayMs(2u);
+        return false;
     }
-    printf_tiny("8051 P1.4-P1.7 step sequence complete.\r\n");
+    return true;
+}
+
+uint16_t SplitFlapDisp_CalculateNumStepsFromHome(char c)
+{
+    uint8_t charIndex = (uint8_t)c;
+    uint32_t charPosition = CharToPositionMap[charIndex];
+
+    uint32_t totalSteps = GPIO_MOTOR_STEPS_REV / NUM_SUPPORTED_CHAR * charPosition;
+
+    return totalSteps;
+}
+
+void SplitFlapDisp_WriteString(void)
+{
+    char * inputString;
+    inputString = GetLine();
+
+    for (uint16_t i = 0; i < 1; i++)
+    {
+        char c = inputString[i];
+
+        if (c == '\r' || c == '\n')
+        {
+            break;
+        }
+
+        // Check if the character is supported
+        if (SplitFlapDisp_IsCharSupported(c) == false)
+        {
+            printf_tiny("Char '%c' not supported. Continuing.\r\n", c);
+            // continue;
+        }
+
+        // Home the motor before rotating to the desired character
+        Status_t status = SplitFlapDisp_HomeMotor(GPIO_0);
+        if (status != SUCCESS)
+        {
+            printf_tiny("Failed to home motor for module 0.\r\n");
+            return;
+        }
+
+        // Calculate and rotate the desired number of steps from the home position
+        uint16_t numSteps = SplitFlapDisp_CalculateNumStepsFromHome(c);
+
+        printf_tiny("Rotating to character '%c' with %u steps.\r\n", c, (unsigned int)numSteps);
+
+        for (int i = 0; i < numSteps; i++)
+        {
+            SplitFlapDisp_StepOnce(GPIO_0, i);
+            DelayMs(2);
+        }
+    }
 }
