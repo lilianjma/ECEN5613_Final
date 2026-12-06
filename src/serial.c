@@ -115,6 +115,18 @@ char * GetLine(void)
     return buffer;
 }
 
+uint16_t GetStringLength(char * buf)
+{
+    uint16_t length = 0;
+
+    while (buf[length] != '\0')
+    {
+        length++;
+    }
+
+    return length;
+}
+
 char CharToUpperCase(char c)
 {
     if (c >= 'a' && c <= 'z')
@@ -123,4 +135,13 @@ char CharToUpperCase(char c)
     }
 
     return c;
+}
+
+void StringToUpperCase(char * str)
+{
+    while (*str != '\0')
+    {
+        *str = CharToUpperCase(*str);
+        str++;
+    }
 }

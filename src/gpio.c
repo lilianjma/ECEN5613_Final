@@ -100,12 +100,6 @@ void GpioTerminal_Run(void)
 
             break;
         }
-        case 's':
-        case 'S':
-        {
-            SplitFlapDisp_TestStepSequence(GPIO_0);
-            break;
-        }
         case 'h':
         case 'H':
         {
@@ -235,19 +229,21 @@ uint8_t Gpio_ReadByteCommand(uint8_t gpioId)
 ////////////////////////////////////////////////////////////////////////////////
 //                           STEP MOTOR VIA I2C                                  //
 ////////////////////////////////////////////////////////////////////////////////
-#define CHAR_NOT_SUPPORTED MAX_UINT16
-#define NUM_SUPPORTED_CHAR 48
+#define CHAR_NOT_SUPPORTED  MAX_UINT16
+#define NUM_SUPPORTED_CHAR  48
+#define NUM_MODULES         2
+
+uint8_t ModuleAdditionalStepsToAlign[2] = {12, 12};
 
 uint16_t CharToPositionMap[256];
 
 char CharacterSet[NUM_SUPPORTED_CHAR] = {
-    'A','B','C','D','E','F','G','H','I','J',
+    ' ','A','B','C','D','E','F','G','H','I','J',
     'K','L','M','N','O','P','Q','R','S','T',
     'U','V','W','X','Y','Z','0','1','2','3',
     '4','5','6','7','8','9', '\'',':','/','?',
-    '!','.','-','$','@','#','%',' '
+    '!','.','-','$','@','#','%'
 };
-
 
 void SplitFlapDisp_Init(void)
 {
@@ -294,6 +290,12 @@ void SplitFlapDisp_TestStepSequence(uint8_t gpioId)
     printf_tiny("GPIO expander step sequence complete.\r\n");
 }
 
+/**
+ * SplitFlapDisp_HomeMotor
+ * @brief Rotates the stepper motor until the hall effect sensor is detected.
+ * @param gpioId GPIO expander identifier.
+ * @return SUCCESS if the motor was homed successfully, FAILURE otherwise.
+ */
 Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
 {
     uint16_t stepsTaken = 0u;
@@ -314,10 +316,12 @@ Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
         stepsTaken++;
     }
 
+    // Make sure sensor is high before starting to look for the magnet
     Gpio_WriteByteCommand((0xF0 | GPIO_HALL_SENSOR_MASK), gpioId);
 
     stepsTaken = 0;
 
+    // Keep rotating until magnet detected
     while ((Gpio_ReadByteCommand(gpioId) & GPIO_HALL_SENSOR_MASK) != 0)
     {
         if (stepsTaken >= GPIO_MOTOR_STEPS_REV + GPIO_MOTOR_STEPS_REV/4)
@@ -331,7 +335,7 @@ Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
         stepsTaken++;
     }
 
-    printf_tiny("Homing complete. Steps taken: %u\r\n", (unsigned int)stepsTaken);
+    DEBUG_PRINT("Homing complete. Steps taken: %u\r\n", (unsigned int)stepsTaken);
 
     return SUCCESS;
 }
@@ -347,6 +351,12 @@ bool SplitFlapDisp_IsCharSupported(char c)
     return true;
 }
 
+/**
+ * SplitFlapDisp_CalculateNumStepsFromHome
+ * @brief Calculates the number of steps required to rotate the motor from the home position to the desired character.
+ * @param c Character for which to calculate steps.
+ * @return Number of steps required.
+ */
 uint16_t SplitFlapDisp_CalculateNumStepsFromHome(char c)
 {
     uint8_t charIndex = (uint8_t)c;
@@ -357,25 +367,33 @@ uint16_t SplitFlapDisp_CalculateNumStepsFromHome(char c)
     return totalSteps;
 }
 
+/**
+ * SplitFlapDisp_WriteString
+ * @brief Writes a string from user input to the split-flap display
+ */
 void SplitFlapDisp_WriteString(void)
 {
-    char * inputString;
-    inputString = GetLine();
+    char * inputString = GetLine();
+    uint16_t stringLength = GetStringLength(inputString);
+    StringToUpperCase(inputString);
 
-    for (uint16_t i = 0; i < 1; i++)
+    // Process each character in the input string
+    for (uint16_t i = 0; (i < NUM_MODULES) && (inputString[i] != '\0'); i++)
     {
         char c = inputString[i];
 
+        // Should not happen due to GetLine() handling, but just in case
         if (c == '\r' || c == '\n')
         {
-            break;
+            DEBUG_PRINT("Newline character encountered. Stopping string processing.\r\n");
+            return;
         }
 
         // Check if the character is supported
         if (SplitFlapDisp_IsCharSupported(c) == false)
         {
-            printf_tiny("Char '%c' not supported. Continuing.\r\n", c);
-            // continue;
+            printf_tiny("Char '%c' not supported. Exiting.\r\n", c);
+            return;
         }
 
         // Home the motor before rotating to the desired character
@@ -387,14 +405,13 @@ void SplitFlapDisp_WriteString(void)
         }
 
         // Calculate and rotate the desired number of steps from the home position
-        uint16_t numSteps = SplitFlapDisp_CalculateNumStepsFromHome(c);
+        uint16_t numSteps = SplitFlapDisp_CalculateNumStepsFromHome(c) + ModuleAdditionalStepsToAlign[i];
 
-        printf_tiny("Rotating to character '%c' with %u steps.\r\n", c, (unsigned int)numSteps);
+        DEBUG_PRINT("Rotating to character '%c' with %u steps.\r\n", c, (unsigned int)numSteps);
 
         for (int i = 0; i < numSteps; i++)
         {
             SplitFlapDisp_StepOnce(GPIO_0, i);
-            DelayMs(2);
         }
     }
 }

@@ -11,7 +11,6 @@ HEX conversion: packihx
 
 #include "final_common.h"
 #include "i2c.h"
-#include "lcd.h"
 #include "serial.h"
 #include "gpio.h"
 // #include "split_flap_display.h"
@@ -34,21 +33,19 @@ void main(void)
     Gpio_Init();
     DEBUG_PRINT("GPIO initialized.\r\n");
 
-    Lcd_Init();
-    DEBUG_PRINT("LCD initialized.\r\n");
-
     Init_Int0();
     DEBUG_PRINT("Gpio interrupt initialized.\r\n");
 
     SplitFlapDisp_Init();
 
+    // Run the main serial terminal menu
     while (1)
     {
         printf_tiny("\r\n----------------------------------------------------------\r\n");
-        printf_tiny("|             ECEN 5613 LAB 4 - SERIAL TERMINAL          |\r\n");
+        printf_tiny("|             ECEN 5613 FINAL - SPLIT FLAP DISPLAY          |\r\n");
         printf_tiny("----------------------------------------------------------\r\n");
 
-        printf_tiny("\r\n[1] LCD  [2] Split Flap Display  [3] GPIO  [D] Debug\r\n>>> ");
+        printf_tiny("\r\n[1] Split Flap Display  [D] Debug prints (turn on/off)\r\n>>> ");
 
         command = GetCommandChar();
 
@@ -60,17 +57,11 @@ void main(void)
         switch (command)
         {
             case '1':
-                LcdTerminal_Run();
-                break;
-            case '2':
-                // SplitFlapDisp_Run();
-                break;
-            case '3':
                 GpioTerminal_Run();
                 break;
             case 'd':
             case 'D':
-                if (ToggleDebugPrint() != 0u)
+                if (ToggleDebugPrint() != 0)
                 {
                     printf_tiny("\nDebug print enabled.\r\n");
                 }

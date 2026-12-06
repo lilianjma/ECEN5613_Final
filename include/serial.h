@@ -21,6 +21,8 @@ HEX conversion: packihx
  */
 void SerialInit(void);
 char* GetLine(void);
+uint16_t GetStringLength(char * buf);
 char CharToUpperCase(char c);
+void StringToUpperCase(char * str);
 
 #endif
