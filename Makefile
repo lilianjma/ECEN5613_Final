@@ -14,7 +14,7 @@ BUILD_DIR   = build
 
 # Device Setup
 # Get-PnpDevice -PresentOnly -Class Ports |  Select-Object Status, FriendlyName, InstanceId
-FLASH_PORT      ?= COM5
+FLASH_PORT      ?= COM10
 FLASH_DEVICE    ?= AT89C51RC2
 FLASH_BAUD      ?= 9600
 PUTTY           ?= C:/Program Files/PuTTY/putty.exe
