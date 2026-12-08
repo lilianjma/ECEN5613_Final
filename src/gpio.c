@@ -19,9 +19,6 @@ GPIO Expander: pcf8574an
 #include "i2c.h"
 #include "serial.h"
  
-// #define CHAR_NOT_SUPPORTED MAX_UINT16
-// #define NUM_SUPPORTED_CHAR 48
- 
 uint16_t CharToStepsMap[256];
  
 __code const char CharacterSet[NUM_SUPPORTED_CHAR] = {
@@ -43,13 +40,10 @@ typedef enum
     GPIO_6,
     GPIO_7
 } GpioId_t;
- 
-// static const uint8_t motorSteps[] = {0x9,0x1,0x3,0x2,0x6,0x4,0xC,0x8};
-// #define GPIO_MOTOR_STEPS_REV   (4096u)
- 
+
 static const uint8_t motorSteps[] = { 0x9, 0x3, 0x6, 0xC };
 #define GPIO_MOTOR_STEPS_REV (2048u)
- 
+
 #define GPIO_STEP_SEQUENCE_LEN (sizeof(motorSteps) / sizeof(motorSteps[0]))
 #define GPIO_TEST_STEP_COUNT   (GPIO_MOTOR_STEPS_REV)
 #define GPIO_HALL_SENSOR_MASK  (0x10u)
@@ -343,16 +337,6 @@ Status_t SplitFlapDisp_HomeMotor(uint8_t gpioId)
         printf_tiny("Homing failed: magnet not found within one revolution.\r\n");
         return FAILURE;
     }
- 
-    // Move a few more steps to ensure the motor is fully homed
-    // uint16_t numSteps = EXTRA_STEPS_FOR_CALLIBRATION;
- 
-    // for (uint16_t i = 0; i < numSteps; i++)
-    // {
-    //     SplitFlapDisp_StepOnce(GPIO_0, i);
-    // }
- 
-    // DEBUG_PRINT("Homing complete. Steps taken: %u\r\n", (unsigned int)stepsTaken);
 
     currentPosition[gpioId] = 0; // Reset the current position after homing
  
@@ -386,7 +370,7 @@ void SplitFlapDisp_WriteString(void)
     inputString = GetLine();
     StringToUpperCase(inputString);
  
-    for (uint16_t i = 0; i < 1; i++)
+    for (uint16_t i = 0; (i < NUM_MODULES) && (inputString[i] != '\0'); i++)
     {
         char c = inputString[i];
  
