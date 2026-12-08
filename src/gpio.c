@@ -10,7 +10,7 @@ Debugger: Not used
 HEX conversion: packihx
 GPIO Expander: pcf8574an
 *******************************************************************************/
- 
+
 #include <stdint.h>
 #include <stdio.h>
 #include <stdbool.h>
@@ -18,9 +18,9 @@ GPIO Expander: pcf8574an
 #include "final_common.h"
 #include "i2c.h"
 #include "serial.h"
- 
+
 uint16_t CharToStepsMap[256];
- 
+
 __code const char CharacterSet[NUM_SUPPORTED_CHAR] = {
     ' ','A','B','C','D','E','F','G','H','I', 'J',
     'K','L','M','N','O','P','Q','R','S','T',
@@ -77,7 +77,7 @@ void GpioTerminal_Run(void)
         {
             continue;
         }
- 
+
         switch (command)
         {
         case 'h':
@@ -111,7 +111,7 @@ void GpioTerminal_Run(void)
         }
     }
 }
- 
+
 /**
  * Gpio_GetGpioControlByte
  * @brief Builds an I2C control byte for a GPIO expander operation.
@@ -409,4 +409,3 @@ void SplitFlapDisp_WriteString(void)
         currentPosition[i] = CharToStepsMap[(unsigned char)c];
     }
 }
- 
