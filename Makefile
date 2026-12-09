@@ -1,5 +1,5 @@
 # Author:       Lilian Ma
-# Project:      Lab4
+# Project:      split_flap_display
 # Year:         Fall 2026
 # Class:        ECEN 5613
 # References:
@@ -8,7 +8,7 @@
 # Project Defines
 # ---------------------------------------------------------------------------
 
-TARGET      = Lab4
+TARGET      = split_flap_display
 SRC_DIR     = src
 BUILD_DIR   = build
 
@@ -135,7 +135,7 @@ flash-paulmon: $(PAULMON_HEX)
 flash: $(HEX)
 	$(BATCHISP) -device $(FLASH_DEVICE) -hardware RS232 -port $(FLASH_PORT) -baudrate $(FLASH_BAUD) -operation loadbuffer $(HEX) program verify start reset 1
 
-# Rebuild at address zero, erase the full device (including Paulmon), and program Lab4.
+# Rebuild at address zero, erase the full device (including Paulmon), and program split_flap_display.
 flash-no-paulmon: $(ZERO_HEX)
 	powershell -NoProfile -Command "$$p = @(Get-Process -Name putty -ErrorAction SilentlyContinue); if ($$p.Count -gt 0) { $$ids = $$p.Id; Stop-Process -Id $$ids -Force -ErrorAction Stop; Wait-Process -Id $$ids -ErrorAction Stop }; exit 0"
 	$(BATCHISP) -device $(FLASH_DEVICE) -hardware RS232 -port $(FLASH_PORT) -baudrate $(FLASH_BAUD) -operation erase f memory flash blankcheck loadbuffer $(ZERO_HEX) program verify start reset 1
